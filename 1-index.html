@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f5f4a"><title>فاهم صلاتي (تجريبي)</title>
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3ea;color:#1d2b25;font-family:"Noto Naskh Arabic","Amiri","Geeza Pro",system-ui,serif;font-size:18px;line-height:1.8}
+header{background:#1f5f4a;color:#fff;padding:14px 16px;text-align:center}
+header h1{margin:0;font-size:22px}header p{margin:2px 0 0;font-size:15px;opacity:.9}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:14px;padding:14px;margin:0 0 12px;box-shadow:0 1px 3px #0002}
+.ref{font-size:14px;color:#6b7a73}
+.ay{font-size:26px;line-height:2.1;margin:4px 0}
+.row{display:flex;gap:8px;margin-top:6px}
+button{font:inherit;border:0;border-radius:10px;padding:8px 14px;background:#1f5f4a;color:#fff;cursor:pointer}
+button.alt{background:#e5ece8;color:#1f5f4a}
+.mean{display:none;margin-top:10px;padding-top:10px;border-top:1px solid #e3e3e3}
+.mean.open{display:block}.mean p{margin:0 0 8px}
+.src{font-size:13px;color:#6b7a73}
+.done{width:100%;font-size:20px;padding:12px;margin:4px 0 12px}
+.link{display:block;text-align:center;color:#1f5f4a;background:none;margin:0 auto;text-decoration:underline}
+.msg{text-align:center;padding:18px;font-size:20px}
+</style></head><body>
+<header><h1>فاهم صلاتي</h1><p id="sub"></p></header>
+<main id="m"></main>
+<script>
+let D,S=JSON.parse(localStorage.getItem('fs')||'{"d":0,"last":""}');S.rev=S.rev||{};
+const INT=[1,3,7,14,30];function addd(n){const x=new Date();x.setDate(x.getDate()+n);return x.toLocaleDateString('en-CA')}
+const PER=5,today=()=>new Date().toLocaleDateString('en-CA');
+const save=()=>localStorage.setItem('fs',JSON.stringify(S));
+const A=new Audio();let queue=[];
+const nm=s=>D.surahs.find(x=>x.n==s).name;
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const aud=(s,a)=>`https://everyayah.com/data/Alafasy_128kbps/${String(s).padStart(3,0)}${String(a).padStart(3,0)}.mp3`;
+function play(c,btn){A.pause();A.src=aud(c.s,c.a);A.play().catch(()=>{btn.textContent='جرب تاني'});}
+function paras(t){return t.replace(/\.(?=[\u0621-\u064A])/g,'.\n').split('\n').filter(x=>x.trim()).map(x=>`<p>${x.replace(/\{([^}]*)\}/g,'<b>﴿$1﴾</b>')}</p>`).join('')}
+function card(c){const e=document.createElement('div');e.className='card';
+ e.innerHTML=`<div class="ref">سورة ${nm(c.s)} · آية ${ar(c.a)}</div><div class="ay">${c.q}</div>
+ <div class="row"><button class="alt" data-p>▶ استمع</button><button class="alt" data-m>المعنى</button></div>
+ <div class="mean">${paras(c.t)}<div class="src">المصدر: تفسير السعدي (تيسير الكريم الرحمن)</div></div>`;
+ e.querySelector('[data-p]').onclick=ev=>{ev.target.textContent='▶ استمع';play(c,ev.target)};
+ e.querySelector('[data-m]').onclick=()=>e.querySelector('.mean').classList.toggle('open');return e}
+function home(){const m=document.getElementById('m');m.innerHTML='';
+ const total=D.cards.length,start=(S.d*PER)%total,doneToday=S.last==today();
+ const idx=[...Array(PER)].map((_,i)=>(start+i)%total);
+ document.getElementById('sub').textContent=doneToday?'خلّصت النهارده، بارك الله فيك':`اليوم رقم ${ar(S.d+1)} — خمس آيات من صلاتك`;
+ const due=Object.keys(S.rev).filter(i=>S.rev[i].due<=today()).slice(0,10);
+ if(due.length){const r=document.createElement('button');r.className='done';r.style.background='#b8860b';r.textContent='راجع ما فهمته ('+ar(due.length)+')';r.onclick=()=>review(due);m.appendChild(r)}
+ if(doneToday){m.insertAdjacentHTML('beforeend','<div class="card msg">تم لليوم ✓<br><small>ارجع بكرة بإذن الله لخمس آيات جديدة</small></div>')}
+ else{idx.forEach(i=>m.appendChild(card(D.cards[i])));
+  const b=document.createElement('button');b.className='done';b.textContent='فهمتهم ✓';b.onclick=()=>{idx.forEach(i=>{S.rev[i]={due:addd(1),step:0}});S.d++;S.last=today();save();home();scrollTo(0,0)};m.appendChild(b)}
+ const l=document.createElement('button');l.className='link';l.textContent='كل السور';l.onclick=list;m.appendChild(l)}
+function review(q){const m=document.getElementById('m');m.innerHTML='';scrollTo(0,0);
+ if(!q.length){m.innerHTML='<div class="card msg">خلصت المراجعة ✓<br><small>بارك الله فيك</small></div>';const b=document.createElement('button');b.className='alt done';b.textContent='رجوع';b.onclick=home;m.appendChild(b);return}
+ const i=q[0],c=D.cards[i],e=document.createElement('div');e.className='card';
+ e.innerHTML=`<div class="ref">مراجعة · باقي ${ar(q.length)} · سورة ${nm(c.s)} آية ${ar(c.a)}</div><div class="ay">${c.q}</div><div class="msg" style="font-size:18px;padding:6px">قول معناها بصوتك أو في بالك، وبعدين شوف</div><div class="row"><button data-s class="alt">شوف المعنى</button></div><div class="mean">${paras(c.t)}<div class="src">المصدر: تفسير السعدي (تيسير الكريم الرحمن)</div><div class="row" style="position:sticky;bottom:0;background:#fff;padding:8px 0;border-top:1px solid #e3e3e3"><button data-y>عرفتها ✓</button><button data-n class="alt">لسه</button></div></div>`;
+ m.appendChild(e);
+ e.querySelector('[data-s]').onclick=ev=>{e.querySelector('.mean').classList.add('open');ev.target.style.display='none'};
+ const nx=ok=>{const r=S.rev[i];r.step=ok?Math.min(r.step+1,INT.length-1):0;r.due=addd(ok?INT[r.step]:1);save();review(q.slice(1))};
+ e.querySelector('[data-y]').onclick=()=>nx(true);e.querySelector('[data-n]').onclick=()=>nx(false)}
+function list(){const m=document.getElementById('m');m.innerHTML='';scrollTo(0,0);
+ const b=document.createElement('button');b.className='alt';b.textContent='رجوع';b.onclick=home;m.appendChild(b);
+ D.surahs.forEach(s=>{const c=document.createElement('div');c.className='card';c.innerHTML=`<b>سورة ${s.name}</b> <span class="ref">${ar(s.count)} آيات</span>`;c.style.cursor='pointer';c.onclick=()=>one(s.n);m.appendChild(c)})}
+function one(n){const m=document.getElementById('m');m.innerHTML='';scrollTo(0,0);
+ const b=document.createElement('button');b.className='alt';b.textContent='رجوع';b.onclick=list;m.appendChild(b);m.appendChild(document.createElement('br'));m.appendChild(document.createElement('br'));
+ const sm=D.surahs.find(x=>x.n==n);if(sm.map){const mp=document.createElement('div');mp.className='card';mp.innerHTML='<b>خريطة السورة</b>'+sm.map.map((x,k)=>`<div style="margin-top:6px">${ar(k+1)}. ${x.t} <span class="ref">(${x.r.includes('-')?'الآيات '+x.r.replace('-',' إلى '):'آية '+x.r})</span></div>`).join('')+'<div class="src" style="margin-top:8px">ملخص مختصر لمعاني الآيات حسب ترتيبها، والتفصيل من تفسير السعدي في الكروت تحت.</div>';m.appendChild(mp)}
+ D.cards.filter(c=>c.s==n).forEach(c=>m.appendChild(card(c)))}
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;home();if(location.hash=='#m')document.querySelectorAll('.mean')[1].classList.add('open');if(location.hash=='#l')list()});
+
+</script></body></html>
